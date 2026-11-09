@@ -181,6 +181,21 @@ async def _handle_report(_: str) -> str:
     return msg
 
 
+# 모바일 키보드(iOS 스마트 문장부호 등)는 " 를 “ ” 로 바꿔 보낸다. 2026-10-26 실사고:
+# `방어주 로테이션”` 가 키워드로 저장돼 영원히 매칭 불가 + 이후 명령은 파싱 거부.
+_SMART_QUOTES = str.maketrans({"“": '"', "”": '"', "„": '"', "‟": '"', "＂": '"', "‘": "'", "’": "'"})
+
+
+def _normalize_quotes(text: str) -> str:
+    return (text or "").translate(_SMART_QUOTES)
+
+
+def _clean_keywords(raw: str) -> str:
+    """쉼표 구분 키워드 정리 — 따옴표·공백 제거, 빈 항목 제거."""
+    items = [k.strip().strip('"\'') for k in _normalize_quotes(raw).split(",")]
+    return ",".join(k for k in items if k)
+
+
 async def _handle_theme_add(args: str) -> str:
     """
     /theme-add "테마명" 키워드1,키워드2,키워드3
@@ -194,12 +209,12 @@ async def _handle_theme_add(args: str) -> str:
             '/theme-add "AI 데이터센터 전력" 북미인증,초고압케이블,345kV,KEMA'
         )
 
-    match = re.match(r'^"([^"]+)"\s+(.+)$', args.strip())
+    match = re.match(r'^"([^"]+)"\s+(.+)$', _normalize_quotes(args).strip())
     if not match:
         return '테마명은 큰따옴표로 감싸주세요: /theme-add "테마명" 키워드1,키워드2'
 
-    theme_name = match.group(1)
-    keywords = match.group(2).strip()
+    theme_name = match.group(1).strip()
+    keywords = _clean_keywords(match.group(2))
 
     if not keywords:
         return "키워드를 최소 1개 이상 입력해주세요."
@@ -214,11 +229,11 @@ async def _handle_theme_remove(args: str) -> str:
     if not args.strip():
         return '사용법: /theme-remove "테마명"'
 
-    match = re.match(r'^"([^"]+)"$', args.strip())
+    match = re.match(r'^"([^"]+)"$', _normalize_quotes(args).strip())
     if not match:
         return '테마명은 큰따옴표로 감싸주세요: /theme-remove "테마명"'
 
-    theme_name = match.group(1)
+    theme_name = match.group(1).strip()
     async with async_session() as session:
         success, message = await theme_radar_service.remove_theme(session, theme_name)
     return ("✅ " if success else "❌ ") + message
@@ -228,7 +243,7 @@ def _parse_quoted_theme_name(args: str, usage: str) -> tuple[Optional[str], str]
     """`"테마명"` 인자 파싱 — (테마명, 오류메시지). 실패 시 테마명 None."""
     if not args.strip():
         return None, f"사용법: {usage}"
-    match = re.match(r'^"([^"]+)"$', args.strip())
+    match = re.match(r'^"([^"]+)"$', _normalize_quotes(args).strip())
     if not match:
         return None, f"테마명은 큰따옴표로 감싸주세요: {usage}"
     return match.group(1).strip(), ""
