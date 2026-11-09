@@ -29,7 +29,12 @@ logger = logging.getLogger(__name__)
 # ── 임계값 ──────────────────────────────────────────────────────────
 PREFILTER_RSI_MAX = 70.0
 PREFILTER_MA20_RATIO_MAX = 1.30      # 현재가 ≤ MA20 × 1.30
-PREFILTER_MA60_RATIO_MAX = 1.50
+# 2026-11-09: 1.50 → 1.05. 피처 스냅샷 647건(6/29~11/9, 통과+제외 전체)의 D+20 수익률(−KOSPI):
+#   ma60_ratio ≤0.95 +5.7%p(승률 48%) · 0.95~1.05 +5.3%p · 1.05~1.15 −0.4%p(22%) · 1.15~1.30 −0.9%p · >1.30 −7.8%p(17%).
+#   analyze_feature_dataset 홀드아웃에서도 ma60_ratio 상·하위 차 −4.6%p robust(train −4.3/val −3.9).
+#   '이미 60일선 위로 5% 넘게 달린 종목'은 뉴스가 늦게 반영된 후보 — 전부 음의 알파. 표본은 약세장(6~11월)이라 1월 재측정.
+#   되돌림: 1.50. 측정: stock-investment-program/backend/scripts/show_extension_effect.py
+PREFILTER_MA60_RATIO_MAX = 1.05
 PREFILTER_5D_RETURN_MAX = 0.30       # 5일 누적 +30% 미만
 PREFILTER_MIN_MARKET_CAP = 50_000_000_000  # 500억 원
 
