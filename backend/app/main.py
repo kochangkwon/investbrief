@@ -27,6 +27,10 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
+# 2026-11-13: httpx INFO 로그는 요청 URL 전체를 찍는다 — 텔레그램 API URL에는 봇 토큰이 들어 있어
+# 로그 파일에 토큰이 평문으로 남았다. 요청 로그는 WARNING 이상만 남긴다(오류는 그대로 보인다).
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 
