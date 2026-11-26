@@ -509,7 +509,7 @@ def start_scheduler():
     )
     scheduler.add_job(
         _daily_theme_scan, "cron",
-        day_of_week="mon-fri",  # 평일 매일 (주말 한국 증시 휴장)
+        day_of_week=settings.theme_scan_days,  # 2026-11-26: 평일 매일 → 주 1회(기본 mon). config.theme_scan_days
         hour=8, minute=10,
         id="daily_theme_scan",
         replace_existing=True,
