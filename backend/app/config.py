@@ -48,9 +48,9 @@ class Settings(BaseSettings):
     # 테마 신호 품질 (지시서 F) — 롤백용 플래그
     theme_verify_strict: bool = True       # false면 MATERIALITY LOW도 통과(검증 완화)
     theme_news_freshness_hours: int = 24   # 0이면 신선도 필터 무효
-    # 2026-11-26: 일일 테마 스캔(종목별 AI 검증 호출이 많음)을 주 1회로 축소. APScheduler day_of_week 형식.
-    #   매일로 되돌리기: .env THEME_SCAN_DAYS=mon-fri
-    theme_scan_days: str = "mon"
+    # 일일 테마 스캔 요일(APScheduler day_of_week 형식). 2026-11-26 주 1회(mon)로 줄였다가 11-30 매일로 되돌림.
+    #   줄이려면: .env THEME_SCAN_DAYS=mon
+    theme_scan_days: str = "mon-fri"
 
     # 키움 REST API (테마 선정 수급 필터 — 공매도/대차/기관·외국인)
     kiwoom_app_key: str = ""
