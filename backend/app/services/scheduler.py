@@ -15,6 +15,7 @@ from app.models.brief import DailyBrief
 from app.services import ai_summarizer, brief_service, daily_report_service, telegram_service, theme_discovery_service, theme_radar_service, watchlist_service
 from app.services.theme_alert_analytics import send_monthly_alert_report
 from app.services.theme_alert_tracker import update_alert_returns_for_target
+from app.utils.market_calendar import is_market_open_day
 from app.utils.timezone import now_kst_naive, today_kst
 
 KST = ZoneInfo("Asia/Seoul")
@@ -284,7 +285,13 @@ async def _daily_report():
 
 
 async def _daily_theme_scan():
-    """평일 매일 테마 선행 스캐너 (08:10 KST)"""
+    """평일 매일 테마 선행 스캐너 (08:10 KST) — 휴장일(공휴일·연말 휴장)은 건너뛴다.
+
+    수동 실행(/theme-scan)은 이 가드를 거치지 않는다.
+    """
+    if not is_market_open_day():
+        logger.info("일일 테마 스캔 건너뜀 — 휴장일")
+        return
     logger.info("일일 테마 스캔 시작")
     await telegram_service.send_text("🔍 테마 스캔 시작")
     try:

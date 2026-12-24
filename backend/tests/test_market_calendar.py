@@ -1,0 +1,48 @@
+"""개장일 판단 + 일일 테마 스캔의 휴장일 가드."""
+import asyncio
+from datetime import date
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from app.services import scheduler
+from app.utils.market_calendar import is_market_open_day
+
+
+@pytest.mark.parametrize(
+    "d, expected",
+    [
+        (date(2026, 12, 24), True),   # 평일
+        (date(2026, 12, 25), False),  # 성탄절
+        (date(2026, 12, 26), False),  # 토요일
+        (date(2026, 12, 28), True),   # 월요일
+        (date(2026, 12, 31), False),  # 연말 휴장일
+        (date(2027, 1, 1), False),    # 신정
+        (date(2026, 5, 1), False),    # 근로자의 날
+    ],
+)
+def test_is_market_open_day(d, expected):
+    assert is_market_open_day(d) is expected
+
+
+def test_daily_theme_scan_skips_on_closed_day():
+    with patch.object(scheduler, "is_market_open_day", return_value=False), \
+         patch.object(scheduler.telegram_service, "send_text", new=AsyncMock()) as send, \
+         patch.object(scheduler.theme_radar_service, "scan_all_themes", new=AsyncMock()) as scan, \
+         patch.object(scheduler, "_stock_picker_run", new=AsyncMock()) as picker:
+        asyncio.run(scheduler._daily_theme_scan())
+    send.assert_not_called()
+    scan.assert_not_called()
+    picker.assert_not_called()
+
+
+def test_daily_theme_scan_runs_on_open_day():
+    with patch.object(scheduler, "is_market_open_day", return_value=True), \
+         patch.object(scheduler.telegram_service, "send_text", new=AsyncMock()) as send, \
+         patch.object(scheduler.telegram_service, "escape_html", side_effect=lambda x: x), \
+         patch.object(scheduler.theme_radar_service, "scan_all_themes", new=AsyncMock(return_value={})) as scan, \
+         patch.object(scheduler, "_stock_picker_run", new=AsyncMock()) as picker:
+        asyncio.run(scheduler._daily_theme_scan())
+    scan.assert_awaited_once()
+    picker.assert_awaited_once()
+    assert send.await_count == 2
