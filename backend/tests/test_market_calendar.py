@@ -9,6 +9,16 @@ from app.services import scheduler
 from app.utils.market_calendar import is_market_open_day
 
 
+def _run(coro):
+    """현재 이벤트 루프를 건드리지 않고 실행 (asyncio.run은 끝에 현재 루프를 비워
+    get_event_loop()를 쓰는 다른 테스트를 깨뜨린다)."""
+    loop = asyncio.new_event_loop()
+    try:
+        return loop.run_until_complete(coro)
+    finally:
+        loop.close()
+
+
 @pytest.mark.parametrize(
     "d, expected",
     [
@@ -30,7 +40,7 @@ def test_daily_theme_scan_skips_on_closed_day():
          patch.object(scheduler.telegram_service, "send_text", new=AsyncMock()) as send, \
          patch.object(scheduler.theme_radar_service, "scan_all_themes", new=AsyncMock()) as scan, \
          patch.object(scheduler, "_stock_picker_run", new=AsyncMock()) as picker:
-        asyncio.run(scheduler._daily_theme_scan())
+        _run(scheduler._daily_theme_scan())
     send.assert_not_called()
     scan.assert_not_called()
     picker.assert_not_called()
@@ -42,7 +52,7 @@ def test_daily_theme_scan_runs_on_open_day():
          patch.object(scheduler.telegram_service, "escape_html", side_effect=lambda x: x), \
          patch.object(scheduler.theme_radar_service, "scan_all_themes", new=AsyncMock(return_value={})) as scan, \
          patch.object(scheduler, "_stock_picker_run", new=AsyncMock()) as picker:
-        asyncio.run(scheduler._daily_theme_scan())
+        _run(scheduler._daily_theme_scan())
     scan.assert_awaited_once()
     picker.assert_awaited_once()
     assert send.await_count == 2

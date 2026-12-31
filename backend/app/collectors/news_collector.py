@@ -23,6 +23,13 @@ RSS_FEEDS = {
 }
 
 NAVER_SEARCH_URL = "https://openapi.naver.com/v1/search/news.json"
+
+# RSS 요청 헤더 — 헤더 없는 기본 요청은 일부 언론사가 403으로 거절한다.
+# 브라우저로 위장하지 않고 RSS 리더임을 밝힌다.
+RSS_HEADERS = {
+    "User-Agent": "InvestBriefRSS/1.0 (personal RSS reader)",
+    "Accept": "application/rss+xml, application/xml, text/xml",
+}
 SEARCH_KEYWORDS = ["증시", "코스피", "금리", "환율"]
 
 
@@ -30,7 +37,9 @@ async def _fetch_rss(source: str, url: str) -> list[dict[str, Any]]:
     """단일 RSS 피드 파싱"""
     items = []
     try:
-        async with httpx.AsyncClient(timeout=10) as client:
+        async with httpx.AsyncClient(
+            timeout=10, headers=RSS_HEADERS, follow_redirects=True
+        ) as client:
             resp = await client.get(url)
             resp.raise_for_status()
         feed = feedparser.parse(resp.text)

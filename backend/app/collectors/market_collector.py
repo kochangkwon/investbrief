@@ -135,7 +135,7 @@ async def get_global_summary(target_date: date | None = None) -> dict[str, Any]:
 # 네이버 폴백 대상 — vix·usdkrw는 위험진단 필수 축(Finnhub로 대체 불가),
 # 지수는 ETF 프록시보다 정확해서 우선 시도한다.
 NAVER_FALLBACK_KEYS = (
-    "vix", "usdkrw", "sp500", "nasdaq", "dow", "nikkei", "shanghai",
+    "vix", "usdkrw", "sp500", "nasdaq", "dow", "nikkei", "shanghai", "us10y",
 )
 
 

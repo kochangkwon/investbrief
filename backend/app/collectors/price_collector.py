@@ -300,6 +300,11 @@ _NAVER_GLOBAL_CANDIDATES: dict[str, tuple[str, ...]] = {
     "dow": (_NAVER_INDEX_PRICE.format(code=".DJI"),),
     "nikkei": (_NAVER_INDEX_PRICE.format(code=".N225"),),
     "shanghai": (_NAVER_INDEX_PRICE.format(code=".SSEC"),),
+    # 미국 10년물 금리(%) — 1차 소스 결손일의 빈칸 방지
+    "us10y": (
+        "https://api.stock.naver.com/marketindex/bond/US10YT=RR/prices"
+        "?page=1&pageSize=5",
+    ),
 }
 
 # kind -> 성공한 URL (프로세스 수명 — 매번 전 후보를 훑지 않도록)
