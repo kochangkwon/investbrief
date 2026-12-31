@@ -102,9 +102,12 @@ async def _alert_flow_fallback(flow: dict | None) -> None:
 
 
 async def _generate_and_send():
-    """매일 아침 브리프 생성 + 텔레그램 발송"""
+    """매일 아침 브리프 생성 + 텔레그램 발송 — 주말·휴장일(공휴일·연말 휴장)은 건너뛴다."""
     if not _is_weekday():
         logger.info("스케줄: 주말 — 모닝브리프 스킵")
+        return
+    if not is_market_open_day():
+        logger.info("스케줄: 휴장일 — 모닝브리프 스킵")
         return
     logger.info("스케줄: 모닝브리프 생성 시작")
     try:

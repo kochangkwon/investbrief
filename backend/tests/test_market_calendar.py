@@ -56,3 +56,16 @@ def test_daily_theme_scan_runs_on_open_day():
     scan.assert_awaited_once()
     picker.assert_awaited_once()
     assert send.await_count == 2
+
+
+
+def test_morning_brief_skips_on_closed_day():
+    with patch.object(scheduler, "_is_weekday", return_value=True), \
+         patch.object(scheduler, "is_market_open_day", return_value=False), \
+         patch.object(scheduler.brief_service, "get_brief_by_date", new=AsyncMock()) as get_brief, \
+         patch.object(scheduler.telegram_service, "send_text", new=AsyncMock()) as send_text, \
+         patch.object(scheduler.telegram_service, "send_brief", new=AsyncMock()) as send_brief:
+        _run(scheduler._generate_and_send())
+    get_brief.assert_not_called()
+    send_text.assert_not_called()
+    send_brief.assert_not_called()
