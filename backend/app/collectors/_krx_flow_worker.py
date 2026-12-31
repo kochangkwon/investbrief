@@ -8,7 +8,7 @@
 출력 규약:
 - stdout: JSON {"market_flow": {...}|null, "top_traders": [...]} (성공 시 이것만 출력)
 - stderr: pykrx 진단 메시지·에러
-- exit 0: 정상(market_flow 유무는 호출 측 판단)
+- exit 0: 정상(market_flow 유무는 호출 측 판단). 로그인에 실패했어도 데이터를 받았으면 0
 - exit 3: KRX 로그인 실패(자격증명 문제 의심)
 - exit 4: KRX 비밀번호 변경 필요(CD010 — data.krx.co.kr 는 90일마다 비밀번호 변경을 강제한다)
 - exit 2: 인자/실행 오류
@@ -44,6 +44,18 @@ def classify_login_output(captured: str) -> int:
     return 0
 
 
+def resolve_exit_code(captured: str, market_flow) -> int:
+    """로그인 진단 문구 + 조회 결과 → 종료코드. 순수 함수.
+
+    KRX가 통계 화면을 로그인 없이 열면서(2026-12-25 — 데이터 상품 구매 이력이 없는
+    회원 계정은 그날 파기) 로그인은 실패해도 조회는 성공한다. 데이터를 받았으면
+    로그인 문구와 무관하게 정상(0)으로 보고, 데이터가 없을 때만 로그인 문제로 분류한다.
+    """
+    if market_flow:
+        return 0
+    return classify_login_output(captured)
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("usage: python -m app.collectors._krx_flow_worker YYYYMMDD", file=sys.stderr)
@@ -66,7 +78,7 @@ def main() -> int:
     if captured.strip():
         print(captured, file=sys.stderr)
 
-    rc = classify_login_output(captured)
+    rc = resolve_exit_code(captured, market_flow)
     if rc == 4:
         print("KRX_PASSWORD_EXPIRED", file=sys.stderr)
         return 4

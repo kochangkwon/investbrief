@@ -7,7 +7,7 @@ from datetime import date
 import pandas as pd
 
 from app.collectors import investor_flow_collector as ifc
-from app.collectors._krx_flow_worker import classify_login_output
+from app.collectors._krx_flow_worker import classify_login_output, resolve_exit_code
 from app.services.market_risk_simple import pick_stored_krx_flows
 
 
@@ -135,3 +135,16 @@ def test_password_fingerprint_resets_on_change(tmp_path, monkeypatch):
     assert m3["fingerprint"] != m1["fingerprint"]
     assert ifc.krx_password_age_days() == 0
     assert ifc.krx_password_expiry_notice() is None
+
+
+def test_resolve_exit_code_data_wins_over_login_failure():
+    """로그인 실패 문구가 있어도 데이터를 받았으면 정상 — 데이터가 없을 때만 실패로 분류."""
+    flow = {"foreign_net_billion": -1.0, "trade_date": "2026-12-30"}
+    fail = "KRX 로그인 실패: 자격 증명을 확인하세요."
+    no_env = "KRX 로그인 실패: KRX_ID 또는 KRX_PW 환경 변수가 설정되지 않았습니다."
+    assert resolve_exit_code(fail, flow) == 0
+    assert resolve_exit_code(no_env, flow) == 0
+    assert resolve_exit_code("KRX 비밀번호 변경이 필요합니다. CD010", flow) == 0
+    assert resolve_exit_code(fail, None) == 3
+    assert resolve_exit_code("KRX 비밀번호 변경이 필요합니다. CD010", None) == 4
+    assert resolve_exit_code("", None) == 0
